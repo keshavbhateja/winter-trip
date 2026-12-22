@@ -313,7 +313,7 @@
     show(key) {
       if (!window.L) { setTimeout(() => this.show(key), 300); return; }
       if (!this.map) {
-        this.map = L.map('map', { zoomControl: true, attributionControl: true, zoomSnap: 0.5 });
+        this.map = L.map('map', { zoomControl: true, attributionControl: true, zoomSnap: 0.25 });
         L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
           maxZoom: 19, referrerPolicy: 'origin',
           attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
@@ -337,7 +337,7 @@
         m.addTo(this.layer); pts.push([p.lat, p.lng]);
       });
       if (set.line && set.line.length > 1) L.polyline(set.line, { color: set.color || '#b3202e', weight: 3, opacity: 0.75, dashArray: '2 8', lineCap: 'round' }).addTo(this.layer);
-      if (pts.length) this.map.fitBounds(L.latLngBounds(pts).pad(0.18), { maxZoom: 16, animate: false });
+      if (pts.length) this.map.fitBounds(L.latLngBounds(pts), { paddingTopLeft: [26, 58], paddingBottomRight: [26, 26], maxZoom: 16, animate: false });
       const note = $('#mapnote'); if (note) note.textContent = set.note || '';
     },
     locate() {
