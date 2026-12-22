@@ -309,10 +309,10 @@ table.tbl{border-collapse:collapse;width:100%;font-size:14px}
 .checks{margin:10px 16px 0;border-radius:var(--radius);background:var(--card);border:1px solid var(--line);overflow:hidden}
 .checks label{display:grid;grid-template-columns:26px 1fr;gap:12px;padding:13px 16px;border-bottom:1px solid var(--line);cursor:pointer;-webkit-tap-highlight-color:transparent;font-size:15px}
 .checks label:last-child{border-bottom:0}
-.checks input{appearance:none;-webkit-appearance:none;width:24px;height:24px;margin:1px 0 0;border-radius:8px;border:2px solid var(--muted);display:grid;place-items:center;cursor:pointer;background:transparent}
-.checks input:checked{background:var(--ok);border-color:var(--ok)}
-.checks input:checked::after{content:"";width:6px;height:11px;border:solid #fff;border-width:0 2.500px 2.500px 0;transform:rotate(45deg) translate(-1px,-1px)}
-.checks input:checked+span{color:var(--muted);text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--muted) 50%,transparent)}
+.checks input[type=checkbox]{appearance:none;-webkit-appearance:none;width:24px;height:24px;margin:1px 0 0;border-radius:8px;border:2px solid var(--muted);display:grid;place-items:center;cursor:pointer;background:transparent}
+.checks input[type=checkbox]:checked{background:var(--ok);border-color:var(--ok)}
+.checks input[type=checkbox]:checked::after{content:"";width:6px;height:11px;border:solid #fff;border-width:0 2.500px 2.500px 0;transform:rotate(45deg) translate(-1px,-1px)}
+.checks input[type=checkbox]:checked+span{color:var(--muted);text-decoration:line-through;text-decoration-color:color-mix(in srgb,var(--muted) 50%,transparent)}
 .checks span small{display:block;color:var(--muted);font-size:13px;margin-top:2px;text-decoration:none}
 .checks span a{font-weight:650}
 .progress{height:6px;border-radius:99px;background:var(--line);margin:8px 16px 0;overflow:hidden}
@@ -380,3 +380,43 @@ a.tel{font-weight:700;text-decoration:none;color:var(--berry2)}
 .card.tomorrow .k{font:800 12px/1 var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
 .daynav{display:flex;gap:10px;margin:12px 16px 0}
 .daynav .btn{flex:1;justify-content:center;text-align:center}
+
+/* ---------- priority labels ---------- */
+.tag.pri-must{background:var(--berry);color:#fff}
+.tag.pri-rec{background:color-mix(in srgb,var(--gold) 26%,transparent);color:var(--goldink)}
+.tag.pri-opt{background:transparent;color:var(--muted);border:1px dashed var(--muted)}
+.behind .leg-body p{margin:8px 0 0;font-size:14.5px;line-height:1.5}
+.behind .leg-body .tag{margin-right:6px}
+/* ---------- walking and budget ---------- */
+.numbers .stat b{font-size:20px;line-height:1.15}
+.budtbl{width:100%;border-collapse:collapse;font-size:14.5px}
+.budtbl td{padding:9px 0;border-bottom:1px solid var(--line);vertical-align:top}
+.budtbl td:last-child{text-align:right;white-space:nowrap;font-weight:700;padding-left:12px}
+.budtbl small{display:block;color:var(--muted);font-size:12.5px;font-weight:400;margin-top:1px}
+.budtbl tr.tot td{border-bottom:0;font-size:16px;padding-top:11px}
+.bud-x{margin:12px 0 4px;font-size:12px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.bud-xl{list-style:none;margin:0;padding:0;font-size:14px}
+.bud-xl li{display:flex;justify-content:space-between;gap:12px;padding:5px 0}
+.bud-xl b{white-space:nowrap}
+/* ---------- reservation details ---------- */
+.bookrow{border-bottom:1px solid var(--line)}
+.bookrow:last-child{border-bottom:0}
+.checks .bookrow label{border-bottom:0;padding-bottom:6px}
+.res{padding:0 16px 12px 54px}
+.res-toggle{appearance:none;border:0;background:none;padding:4px 0;font:650 13.5px/1.3 var(--sans);color:var(--info);cursor:pointer;text-align:left}
+.res-toggle.has{color:var(--ok)}
+.res-body{margin-top:8px;padding:12px;border-radius:14px;background:var(--card2);border:1px solid var(--line)}
+.res-f{margin-bottom:10px}
+.res-f span{display:block;font-size:11.5px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+.res-f input{width:100%;box-sizing:border-box;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:inherit;font:500 16px/1.2 var(--sans)}
+.res-f input.res-code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.04em}
+.res-row{display:flex;flex-wrap:wrap;gap:8px}
+.res-shots{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.res-shots:empty{display:none}
+.res-thumb{appearance:none;padding:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;width:72px;height:96px;background:var(--card);cursor:pointer}
+.res-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.res-msg{margin:10px 0 0;font-size:12.5px;color:var(--muted)}
+#shotview{position:fixed;inset:0;z-index:3000;background:rgba(8,12,20,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px;gap:12px}
+#shotview[hidden]{display:none}
+#shotview img{max-width:100%;max-height:calc(100% - 64px);border-radius:10px;object-fit:contain}
+#shotview .sv-bar{display:flex;gap:10px}

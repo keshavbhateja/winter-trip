@@ -89,7 +89,7 @@
     document.body.classList.remove('locked');
     app.hidden = false; $('#tabs').hidden = false;
 
-    initDays(); initChecks(); initEat(); initActions();
+    initDays(); initChecks(); initEat(); initActions(); res.init();
     updateNow(); setInterval(updateNow, 30000);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) { updateNow(); weather.load(); } });
     window.addEventListener('hashchange', route);
@@ -288,7 +288,7 @@
   function initChecks() {
     const state = store.get('trip.checks', {});
     const paint = () => $$('.progress[data-for]').forEach(bar => {
-      const boxes = $$(`.checks[data-list="${bar.dataset.for}"] input`);
+      const boxes = $$(`.checks[data-list="${bar.dataset.for}"] input[data-key]`);
       const done = boxes.filter(b => b.checked).length;
       bar.firstElementChild.style.width = (boxes.length ? 100 * done / boxes.length : 0) + '%';
       const lbl = $(`[data-count="${bar.dataset.for}"]`); if (lbl) lbl.textContent = `${done} of ${boxes.length} done`;
@@ -303,6 +303,155 @@
     });
     paint();
   }
+
+
+  /* ================= reservation details =================
+     Confirmation numbers and screenshots, kept on this device only. Both are encrypted with a key
+     taken from the passcode, so "Lock this phone" hides them too. Nothing here is ever uploaded. */
+  const res = {
+    key: null, db: null, text: {}, counts: {}, urls: [],
+    async init() {
+      const boxes = $$('.res[data-res]');
+      if (!boxes.length) return;
+      try {
+        const bits = b64d(store.get(KEY_STORE, ''));
+        const seed = new Uint8Array([...bits, ...new TextEncoder().encode('trip-res-v1')]);
+        this.key = await crypto.subtle.importKey('raw', await crypto.subtle.digest('SHA-256', seed), 'AES-GCM', false, ['encrypt', 'decrypt']);
+        const saved = store.get('trip.res.v1', null);
+        if (saved) this.text = JSON.parse(new TextDecoder().decode(await this.dec(b64d(saved.iv), b64d(saved.ct))));
+      } catch (e) { this.text = {}; }
+      try { this.db = await this.open(); await this.count(); } catch (e) { this.db = null; }
+      boxes.forEach(b => this.build(b));
+      this.viewer();
+    },
+    enc(buf) { const iv = crypto.getRandomValues(new Uint8Array(12)); return crypto.subtle.encrypt({ name: 'AES-GCM', iv }, this.key, buf).then(ct => ({ iv, ct })); },
+    dec(iv, ct) { return crypto.subtle.decrypt({ name: 'AES-GCM', iv }, this.key, ct); },
+    async saveText() {
+      if (!this.key) return;
+      const { iv, ct } = await this.enc(new TextEncoder().encode(JSON.stringify(this.text)));
+      store.set('trip.res.v1', { iv: b64e(iv), ct: b64e(new Uint8Array(ct)) });
+    },
+    open() {
+      return new Promise((ok, no) => {
+        const r = indexedDB.open('trip-res', 1);
+        r.onupgradeneeded = () => r.result.createObjectStore('shots', { keyPath: 'id', autoIncrement: true }).createIndex('key', 'key');
+        r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error);
+      });
+    },
+    tx(mode, fn) {
+      return new Promise((ok, no) => {
+        const t = this.db.transaction('shots', mode), out = fn(t.objectStore('shots'));
+        t.oncomplete = () => ok(out && out.result); t.onerror = () => no(t.error);
+      });
+    },
+    count() {
+      return new Promise(ok => {
+        const counts = {}, cur = this.db.transaction('shots').objectStore('shots').index('key').openKeyCursor();
+        cur.onsuccess = () => { const c = cur.result; if (c) { counts[c.key] = (counts[c.key] || 0) + 1; c.continue(); } else { this.counts = counts; ok(); } };
+        cur.onerror = () => ok();
+      });
+    },
+    summary(k) {
+      const t = this.text[k] || {}, n = this.counts[k] || 0, bits = [];
+      if (t.code) bits.push('Ref ' + t.code);
+      if (n) bits.push(n + (n === 1 ? ' screenshot' : ' screenshots'));
+      if (!bits.length && t.note) bits.push('Note saved');
+      return bits.length ? '\u2713 ' + bits.join(' \u00b7 ') : '\uff0b Confirmation number or screenshot';
+    },
+    build(box) {
+      const k = box.dataset.res, t = this.text[k] || {};
+      box.innerHTML = `<button type="button" class="res-toggle"></button>
+        <div class="res-body" hidden>
+          <div class="res-f"><span>Confirmation number</span><input type="text" class="res-code" autocomplete="off" autocapitalize="characters" spellcheck="false" inputmode="text"></div>
+          <div class="res-f"><span>Note</span><input type="text" class="res-note" autocomplete="off" placeholder="Name on the booking, seats, what to show"></div>
+          <div class="res-shots"></div>
+          <div class="res-row"><button type="button" class="btn sm ghost res-add">Add screenshot</button><button type="button" class="btn sm ghost res-copy">Copy number</button>
+            <input type="file" class="res-file" accept="image/*" multiple hidden></div>
+          <p class="res-msg">Saved on this phone only, locked with your passcode. Not uploaded anywhere.</p>
+        </div>`;
+      const tog = $('.res-toggle', box), body = $('.res-body', box), code = $('.res-code', box), note = $('.res-note', box), file = $('.res-file', box);
+      code.value = t.code || ''; note.value = t.note || '';
+      tog.textContent = this.summary(k); tog.classList.toggle('has', tog.textContent[0] === '\u2713');
+      tog.addEventListener('click', () => { body.hidden = !body.hidden; if (!body.hidden) this.shots(box); });
+      const save = () => {
+        this.text[k] = { code: code.value.trim(), note: note.value.trim() };
+        if (!this.text[k].code && !this.text[k].note) delete this.text[k];
+        this.saveText(); this.sync(k, box);
+      };
+      code.addEventListener('input', save); note.addEventListener('input', save);
+      $('.res-copy', box).addEventListener('click', ev => {
+        if (!code.value.trim() || !navigator.clipboard) return;
+        navigator.clipboard.writeText(code.value.trim()).then(() => { ev.target.textContent = 'Copied'; setTimeout(() => { ev.target.textContent = 'Copy number'; }, 1500); });
+      });
+      const add = $('.res-add', box);
+      if (!this.db || !this.key) { add.disabled = true; add.textContent = 'Screenshots not available in this browser'; }
+      add.addEventListener('click', () => file.click());
+      file.addEventListener('change', async () => {
+        const msg = $('.res-msg', box);
+        for (const f of [...file.files]) {
+          try { await this.addShot(k, f); } catch (e) { msg.textContent = 'That image could not be saved.'; }
+        }
+        file.value = ''; await this.count(); this.sync(k); this.shots(box);
+      });
+    },
+    // Refresh every copy of this booking (the day page and the Info page show the same one).
+    sync(k, from) {
+      $$(`.res[data-res="${k}"]`).forEach(b => {
+        const tog = $('.res-toggle', b); tog.textContent = this.summary(k); tog.classList.toggle('has', tog.textContent[0] === '\u2713');
+        if (b === from) return;
+        const t = this.text[k] || {};
+        $('.res-code', b).value = t.code || ''; $('.res-note', b).value = t.note || '';
+        if (!$('.res-body', b).hidden) this.shots(b);
+      });
+    },
+    async shrink(f) {
+      const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = URL.createObjectURL(f); });
+      const max = 2000, sc = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+      const c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * sc); c.height = Math.round(img.naturalHeight * sc);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(img.src);
+      return new Promise(ok => c.toBlob(ok, 'image/jpeg', 0.86));
+    },
+    async addShot(k, f) {
+      const blob = await this.shrink(f);
+      const { iv, ct } = await this.enc(await blob.arrayBuffer());
+      await this.tx('readwrite', st => st.add({ key: k, iv, ct, t: Date.now() }));
+    },
+    async shots(box) {
+      const k = box.dataset.res, wrap = $('.res-shots', box);
+      if (!this.db) { wrap.innerHTML = ''; return; }
+      const rows = (await this.tx('readonly', st => st.index('key').getAll(k))) || [];
+      wrap.innerHTML = '';
+      for (const r of rows) {
+        try {
+          const url = URL.createObjectURL(new Blob([await this.dec(r.iv, r.ct)], { type: 'image/jpeg' }));
+          this.urls.push(url);
+          const b = document.createElement('button');
+          b.type = 'button'; b.className = 'res-thumb'; b.innerHTML = `<img alt="Saved screenshot" src="${url}">`;
+          b.addEventListener('click', () => this.show(url, r.id, k));
+          wrap.appendChild(b);
+        } catch (e) { /* written with another passcode */ }
+      }
+    },
+    viewer() {
+      const v = document.createElement('div');
+      v.id = 'shotview'; v.hidden = true;
+      v.innerHTML = '<img alt="Screenshot"><div class="sv-bar"><button type="button" class="btn sm" data-sv="close">Close</button><button type="button" class="btn sm ghost" data-sv="del">Delete</button></div>';
+      document.body.appendChild(v);
+      v.addEventListener('click', async ev => {
+        const a = ev.target.closest('[data-sv]');
+        if (a && a.dataset.sv === 'del') {
+          if (a.dataset.sure) { await this.tx('readwrite', st => st.delete(this.cur.id)); await this.count(); this.sync(this.cur.k); $$(`.res[data-res="${this.cur.k}"]`).forEach(b => { if (!$('.res-body', b).hidden) this.shots(b); }); v.hidden = true; }
+          else { a.dataset.sure = '1'; a.textContent = 'Tap again to delete'; }
+          return;
+        }
+        if (a || ev.target === v) v.hidden = true;
+      });
+    },
+    show(url, id, k) {
+      const v = $('#shotview'); this.cur = { id, k };
+      $('img', v).src = url; const d = $('[data-sv="del"]', v); d.textContent = 'Delete'; delete d.dataset.sure; v.hidden = false;
+    },
+  };
 
   /* ================= eat ================= */
   function initEat() {
