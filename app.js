@@ -6,6 +6,7 @@
   const KEY_STORE = 'trip.key.v1';
   const VIEWS = ['plan', 'map', 'eat', 'travel', 'info'];
   let D = null;           // decrypted data
+  let tripToday = null;   // key of today's day page while the trip is on, else null
   let currentDay = null;  // selected day key, e.g. "24"
   let currentView = null;
   const store = {
@@ -116,18 +117,45 @@
     currentView = view;
     $$('.view').forEach(s => s.classList.toggle('active', s.dataset.view === view));
     $$('#tabs a').forEach(a => a.classList.toggle('on', a.dataset.tab === view));
-    if (view === 'plan' && arg) selectDay(arg, false);
+    if (view === 'plan') {
+      if (arg) selectDay(arg, false);
+      else if (first !== true && tripToday) selectDay(tripToday, false); // the Today tab always means today
+      dayMap.show(currentDay);
+    }
     if (view === 'eat' && arg) selectCity(arg);
     if (view === 'map') mapView.show(arg || currentDay);
-    if (changed && first !== true) window.scrollTo(0, 0);
+    if (first !== true) {
+      const bar = $('#daybar');
+      const dayTop = tripToday || !bar ? 0 : bar.offsetTop;
+      if (view === 'plan' && arg) window.scrollTo(0, dayTop);
+      else if (changed) window.scrollTo(0, 0);
+    }
   }
 
   /* ================= days ================= */
+  function todayKey() {
+    const now = londonNow();
+    const d = D.days.find(x => x.date === now.date);
+    return d ? d.key : null;
+  }
   function initDays() {
     $$('#daychips .chip').forEach(c => c.addEventListener('click', () => selectDay(c.dataset.day, true)));
-    const now = londonNow();
-    const today = D.days.find(d => d.date === now.date);
-    selectDay(today ? today.key : D.days[0].key, false);
+    tripToday = todayKey();
+    applyTripMode();
+    selectDay(tripToday || D.days[0].key, false);
+  }
+  /* While the trip is on, the first screen is today's page rather than the cover. */
+  function applyTripMode() {
+    document.body.classList.toggle('in-trip', !!tripToday);
+    const tab = $('#tabs a[data-tab="plan"] span'); if (tab) tab.textContent = tripToday ? 'Today' : 'Plan';
+    const now = $('#now'), bar = $('#daybar'), sec = $('.plan-sec');
+    if (now && bar && sec) { if (tripToday) bar.after(now); else sec.before(now); }
+    if (tripToday) {
+      const i = D.days.findIndex(d => d.key === tripToday), d = D.days[i];
+      const k = $('#tb-k'), t = $('#tb-t');
+      if (k) k.textContent = `Day ${i + 1} of ${D.days.length} \u00b7 ${d.where}`;
+      if (t) t.textContent = d.label;
+    }
   }
   function selectDay(key, user) {
     if (!D.days.some(d => d.key === key)) return;
@@ -141,9 +169,11 @@
     if (user) {
       history.replaceState(null, '', '#plan/' + key);
       const bar = $('#daybar');
-      if (bar && window.scrollY > bar.offsetTop) window.scrollTo({ top: bar.offsetTop, behavior: 'auto' });
+      if (tripToday) window.scrollTo({ top: 0, behavior: 'auto' });
+      else if (bar && window.scrollY > bar.offsetTop) window.scrollTo({ top: bar.offsetTop, behavior: 'auto' });
     }
     updateNow();
+    dayMap.show(key);
   }
 
   /* ================= now / next ================= */
@@ -152,6 +182,9 @@
     const box = $('#now'); if (!box) return;
     const now = londonNow();
     const first = D.days[0], last = D.days[D.days.length - 1];
+    const tk = todayKey();
+    if (tk !== tripToday) { tripToday = tk; applyTripMode(); if (tk) { selectDay(tk, false); return; } } // midnight rolled over
+    box.hidden = !!tripToday && currentDay !== tripToday;
     $$('#daychips .chip').forEach(c => c.classList.toggle('today', D.days.some(d => d.key === c.dataset.day && d.date === now.date)));
     $$('.stop').forEach(s => s.classList.remove('is-now', 'is-past'));
 
@@ -182,7 +215,7 @@
       <div class="now-t">${cur ? esc(cur.title) : 'Good morning'}</div>
       <div class="now-n">${nextTxt}</div>
       <div class="row" style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">
-        <button class="btn sm" data-goto="plan/${day.key}" data-jump="${cur ? cur.id : ''}">Open today</button>
+        <button class="btn sm" data-goto="plan/${day.key}" data-jump="${cur ? cur.id : (next ? next.id : '')}">Jump to it</button>
         <button class="btn sm ghost" data-goto="map/${day.key}">Today on the map</button></div>`;
   }
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -262,7 +295,11 @@
     });
     $$('.checks input[data-key]').forEach(b => {
       b.checked = !!state[b.dataset.key];
-      b.addEventListener('change', () => { state[b.dataset.key] = b.checked; store.set('trip.checks', state); paint(); });
+      b.addEventListener('change', () => {
+        state[b.dataset.key] = b.checked; store.set('trip.checks', state);
+        $$('.checks input[data-key]').forEach(o => { if (o.dataset.key === b.dataset.key) o.checked = b.checked; });
+        paint();
+      });
     });
     paint();
   }
@@ -296,7 +333,7 @@
       if (!act) return;
       const a = act.dataset.action;
       if (a === 'lock') { store.del(KEY_STORE); location.replace(location.pathname); }
-      if (a === 'snow') { snow.toggle(); act.textContent = snow.on ? '\u2744\ufe0f Snow on' : '\u2744\ufe0f Snow off'; }
+      if (a === 'snow') { snow.toggle(); paintSnow(); }
       if (a === 'share') {
         const url = location.origin + location.pathname;
         if (navigator.share) navigator.share({ title: document.title, url }).catch(() => {});
@@ -304,7 +341,16 @@
       }
       if (a === 'locate') mapView.locate();
     });
-    const sb = $('[data-action="snow"]'); if (sb) sb.textContent = snow.on ? '\u2744\ufe0f Snow on' : '\u2744\ufe0f Snow off';
+    paintSnow();
+    $$('#tabs a').forEach(a => a.addEventListener('click', () => {
+      if (location.hash === '#' + a.dataset.tab || (a.dataset.tab === 'plan' && !location.hash)) { route(); window.scrollTo(0, 0); }
+    }));
+  }
+  function paintSnow() {
+    $$('[data-action="snow"]').forEach(b => {
+      if (b.dataset.icon) b.classList.toggle('off', !snow.on);
+      else b.textContent = snow.on ? '\u2744\ufe0f Snow on' : '\u2744\ufe0f Snow off';
+    });
   }
 
   /* ================= map ================= */
@@ -348,6 +394,29 @@
         else this.me = L.marker(ll, { icon: L.divIcon({ className: '', html: '<div class="me"></div>', iconSize: [16, 16], iconAnchor: [8, 8] }), interactive: false }).addTo(this.map);
         this.map.setView(ll, Math.max(this.map.getZoom(), 15));
       }, () => {}, { enableHighAccuracy: true, timeout: 8000 });
+    },
+  };
+
+  /* ================= day-page map ================= */
+  const dayMap = {
+    maps: {},
+    show(key) {
+      if (!D || currentView !== 'plan') return;
+      if (!window.L) { setTimeout(() => this.show(key), 400); return; }
+      const el = $(`.daymap[data-daymap="${key}"]`), set = D.map.sets[key];
+      if (!el || !set || !set.points.length) { if (el) el.parentElement.hidden = true; return; }
+      let m = this.maps[key];
+      if (!m) {
+        m = this.maps[key] = L.map(el, { zoomControl: false, dragging: false, touchZoom: false, scrollWheelZoom: false, doubleClickZoom: false, boxZoom: false, keyboard: false, zoomSnap: 0.25 });
+        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, referrerPolicy: 'origin', attribution: '&copy; OpenStreetMap' }).addTo(m);
+        set.points.forEach(p => L.marker([p.lat, p.lng], { icon: mapView.icon(p.cls, p.label), interactive: false, keyboard: false }).addTo(m));
+        if (set.line && set.line.length > 1) L.polyline(set.line, { color: set.color || '#b3202e', weight: 3, opacity: 0.75, dashArray: '2 8', lineCap: 'round', interactive: false }).addTo(m);
+        el.addEventListener('click', () => { location.hash = 'map/' + key; });
+      }
+      setTimeout(() => {
+        m.invalidateSize();
+        m.fitBounds(L.latLngBounds(set.points.map(p => [p.lat, p.lng])), { paddingTopLeft: [22, 40], paddingBottomRight: [22, 16], maxZoom: 16, animate: false });
+      }, 80);
     },
   };
 

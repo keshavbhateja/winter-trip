@@ -346,3 +346,34 @@ a.tel{font-weight:700;text-decoration:none;color:var(--berry2)}
 @media (prefers-color-scheme:dark){a.tel{color:var(--gold2)}}
 
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+
+/* ---------- day pages as a daily brief ---------- */
+.tripbar{display:none;position:relative;overflow:hidden;align-items:flex-end;justify-content:space-between;gap:12px;color:#fff;
+  padding:calc(env(safe-area-inset-top) + 40px) 18px 16px;
+  background:radial-gradient(90% 120% at 80% 0%,rgba(60,105,175,.55) 0%,transparent 70%),linear-gradient(180deg,#0b1a2b 0%,#10233f 60%,#1c3d6e 100%)}
+.tripbar h1{font-family:var(--serif);font-size:30px;line-height:1.05;margin-top:4px;color:#fff}
+.tripbar .pill{flex:0 0 auto;padding:8px 12px}
+.tripbar .pill.off{opacity:.45}
+.in-trip .hero{display:none}
+.in-trip .tripbar{display:flex}
+.in-trip .plan-sec{display:none}
+.in-trip .now{margin:8px 16px 4px}
+.in-trip #daybar{padding-top:calc(env(safe-area-inset-top) + 10px)}
+.now[hidden]{display:none}
+.minihead small{font-weight:600;letter-spacing:0;text-transform:none;margin-left:6px;opacity:.85}
+.glance .stat b{font-size:20px;line-height:1.15}
+.card.bring ul{margin-top:0}
+.card.running p{display:grid;grid-template-columns:104px 1fr;gap:10px;font-weight:600}
+.card.running p+p{margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}
+.card.running .rk{font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:700;padding-top:3px}
+.card.running .yes{color:var(--ok)}.card.running .mid{color:var(--warn)}.card.running .no{color:var(--berry2)}
+.day .pass,.day details.leg{margin-top:10px}
+.daymap-wrap{position:relative;margin:0 16px;border-radius:var(--radius);overflow:hidden;border:1px solid var(--line)}
+.daymap{height:230px;background:var(--card2);cursor:pointer}
+.daymap .leaflet-control-attribution{font-size:10px}
+.daymap-open{position:absolute;right:10px;top:10px;z-index:500;box-shadow:var(--shadow)}
+.hotelcard h3{font-size:19px}
+.card.tomorrow{margin-top:22px;background:var(--card2)}
+.card.tomorrow .k{font:800 12px/1 var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.daynav{display:flex;gap:10px;margin:12px 16px 0}
+.daynav .btn{flex:1;justify-content:center;text-align:center}
