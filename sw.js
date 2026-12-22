@@ -1,5 +1,5 @@
 /* Offline support: keeps the guide available without signal. */
-const V = '1694f26751';
+const V = 'd2f33686d6';
 const CACHE = 'trip-' + V;
 const ASSETS = ['./', 'styles.css?v=' + V, 'app.js?v=' + V, 'vendor/leaflet.js?v=' + V, 'vendor/leaflet.css?v=' + V,
   'fonts/fraunces.woff2', 'fonts/fraunces-italic.woff2', 'icon.svg', 'icon-180.png', 'icon-512.png', 'manifest.webmanifest'];
