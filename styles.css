@@ -420,3 +420,8 @@ a.tel{font-weight:700;text-decoration:none;color:var(--berry2)}
 #shotview[hidden]{display:none}
 #shotview img{max-width:100%;max-height:calc(100% - 64px);border-radius:10px;object-fit:contain}
 #shotview .sv-bar{display:flex;gap:10px}
+
+/* ---------- wet-weather plan ---------- */
+.indoor-steps{list-style:none;margin:10px 0 0;padding:0}
+.indoor-steps li{display:grid;grid-template-columns:48px 1fr;gap:10px;padding:9px 0;border-top:1px solid var(--line);font-size:14.5px;line-height:1.5}
+.indoor-steps li>b{font-family:var(--serif);font-size:15px;color:var(--muted)}
