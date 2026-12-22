@@ -46,12 +46,18 @@
       return payload;
     };
 
-    // 1. passcode in the link (#k=...)
-    const m = location.hash.match(/^#k=([^&]+)(?:&v=(.+))?$/);
-    if (m) {
+    // 1. passcode in the link (#k=...). Also handled when the link is opened in a tab that already shows the page.
+    const LINK = /^#k=([^&]+)(?:&v=(.+))?$/;
+    const fromLink = async () => {
+      const m = location.hash.match(LINK);
+      if (!m) return false;
       history.replaceState(null, '', location.pathname + location.search + (m[2] ? '#' + m[2] : ''));
-      try { return boot(await tryPass(decodeURIComponent(m[1]))); } catch (e) { msg.textContent = 'That link\u2019s passcode didn\u2019t work.'; }
-    }
+      if (D) { route(); return true; }
+      try { boot(await tryPass(decodeURIComponent(m[1]))); return true; }
+      catch (e) { msg.textContent = 'That link\u2019s passcode didn\u2019t work.'; return false; }
+    };
+    window.addEventListener('hashchange', ev => { if (LINK.test(location.hash)) { ev.stopImmediatePropagation(); fromLink(); } });
+    if (await fromLink()) return;
     // 2. remembered key
     const saved = store.get(KEY_STORE, null);
     if (saved) {
