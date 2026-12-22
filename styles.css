@@ -7,7 +7,7 @@
   --paper:#f6f1e7; --card:#fffdf8; --card2:#fbf6ea; --ink:#1b2432; --muted:#647084; --line:#e7dccb;
   --night:#0b1a2b; --night2:#14294b; --night3:#1d3a63;
   --pine:#14503c; --pine2:#1c6a50; --berry:#b3202e; --berry2:#d0353f; --gold:#d9a53a; --gold2:#f4d58a; --goldink:#8a6411;
-  --london:#b3202e; --edinburgh:#1f4a3a; --glasgow:#0e6470;
+  --london:#b3202e; --edinburgh:#1f4a3a; --glasgow:#0e6470; --dublin:#2f6b3a;
   --ok:#1c7a4f; --warn:#a8650a; --warnbg:#fdf1d6; --infobg:#e8f0fb; --info:#24528f; --tipbg:#e6f4ea;
   --radius:18px; --shadow:0 1px 2px rgba(20,25,40,.06),0 8px 24px -12px rgba(20,25,40,.22);
   --serif:"Fraunces","Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;
@@ -160,6 +160,9 @@ button.pill{cursor:pointer}
 .city-glasgow{background:linear-gradient(135deg,#0a4b55 0%,#11707c 65%,#2a8f93 100%)}
 .city-glasgow::after{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.07) 1px,transparent 1px);background-size:22px 22px;pointer-events:none}
 .city-travel{background:linear-gradient(120deg,#a01c29 0%,#7a2a4a 45%,#0e6470 100%)}
+.city-dublin{background:linear-gradient(135deg,#1f5a30 0%,#2f7a43 60%,#4a9a57 100%)}
+.city-dublin::after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 12px 12px,rgba(255,255,255,.09) 1.5px,transparent 2px);background-size:24px 24px;pointer-events:none}
+.city-home{background:linear-gradient(120deg,#0e6470 0%,#1f5a30 55%,#2f7a43 100%)}
 .dayhead>*{position:relative;z-index:1}
 
 /* weather */
@@ -323,7 +326,7 @@ table.tbl{border-collapse:collapse;width:100%;font-size:14px}
 .mapnote{padding:8px 16px 0;font-size:12.5px;color:var(--muted);text-align:center}
 .pin{width:30px;height:30px;border-radius:50% 50% 50% 4px;transform:rotate(-45deg);display:grid;place-items:center;color:#fff;font:800 13px/1 var(--sans);box-shadow:0 3px 8px rgba(0,0,0,.35);border:2px solid #fff}
 .pin span{transform:rotate(45deg)}
-.pin.london{background:var(--london)}.pin.edinburgh{background:var(--edinburgh)}.pin.glasgow{background:var(--glasgow)}
+.pin.dublin{background:var(--dublin)}.pin.london{background:var(--london)}.pin.edinburgh{background:var(--edinburgh)}.pin.glasgow{background:var(--glasgow)}
 .pin.hotel{background:#1b2432}.pin.food{background:#c26a12}
 .leaflet-popup-content{font:14px/1.4 var(--sans);margin:12px 14px}
 .leaflet-popup-content b{font-family:var(--serif);font-size:16.5px}
